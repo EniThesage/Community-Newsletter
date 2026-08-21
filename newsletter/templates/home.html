@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Home | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-badge">
+        <span class="hero-dot"></span> Community-driven publishing
+    </div>
+    <h1 class="hero-title">
+        Stories that connect<br>
+        <em>our community.</em>
+    </h1>
+    <p class="hero-subtext">
+        Discover, publish, and engage with newsletters and stories that matter to your community.
+        Join thousands of readers and writers making an impact.
+    </p>
+    <div class="hero-actions">
+        <a href="{% url 'explore' %}" class="btn-primary">Explore Newsletters</a>
+        <a href="{% url 'create_post' %}" class="btn-secondary">Create a Newsletter</a>
+    </div>
+</section>
+
+
+<!-- FEATURED SLIDER -->
+{% if featured_posts %}
+<section class="featured-slider-section">
+    <div class="featured-slider" id="featured-slider">
+
+        <div class="slider-track" id="slider-track">
+            {% for post in featured_posts %}
+            <div class="slide">
+                <div class="slide-image">
+                    {% if post.cover_image %}
+                        <img src="{{ post.cover_image.url }}" alt="{{ post.title }}">
+                    {% endif %}
+                </div>
+
+                <div class="slide-content">
+                    <div class="slide-tags">
+                        <span class="tag-featured">FEATURED</span>
+                        {% if post.category %}
+                            <span class="tag-category">{{ post.category.name }}</span>
+                        {% endif %}
+                    </div>
+
+                    <h2 class="slide-title">{{ post.title }}</h2>
+                    <p class="slide-excerpt">{{ post.excerpt }}</p>
+
+                    <div class="slide-author">
+                        <span class="author-avatar">{{ post.author.first_name|first|default:post.author.username|first|upper }}</span>
+                        <div>
+                            <p class="author-name">{{ post.author.get_full_name|default:post.author.username }}</p>
+                            <p class="author-meta">{{ post.created_at|date:"M j, Y" }} &middot; {{ post.reading_time }} min read</p>
+                        </div>
+                    </div>
+
+                    <div class="slide-stats">
+                        <span><i class="fa-regular fa-eye"></i> {{ post.views_count }} views</span>
+                        <span><i class="fa-regular fa-heart"></i> {{ post.likes_count }} likes</span>
+                        <span><i class="fa-regular fa-comment"></i> {{ post.comments_count }} comments</span>
+                    </div>
+
+                    <div class="slide-actions">
+                        <a href="{{ post.get_absolute_url }}" class="btn-primary">Read Newsletter</a>
+                        {% if user.is_authenticated %}
+                        <form method="POST" action="{% url 'toggle_like' post.id %}" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button type="submit" class="btn-icon{% if post.id in liked_post_ids %} active{% endif %}" aria-label="Like">
+                                <i class="fa-{% if post.id in liked_post_ids %}solid{% else %}regular{% endif %} fa-heart"></i>
+                            </button>
+                        </form>
+                        <form method="POST" action="{% url 'toggle_save' post.id %}" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button type="submit" class="btn-icon{% if post.id in saved_post_ids %} active{% endif %}" aria-label="Bookmark">
+                                <i class="fa-{% if post.id in saved_post_ids %}solid{% else %}regular{% endif %} fa-bookmark"></i>
+                            </button>
+                        </form>
+                        {% else %}
+                        <button type="button" class="btn-icon" aria-label="Bookmark"><i class="fa-regular fa-bookmark"></i></button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if featured_posts|length > 1 %}
+        <button type="button" class="slider-arrow slider-prev" id="slider-prev" aria-label="Previous slide">
+            <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button type="button" class="slider-arrow slider-next" id="slider-next" aria-label="Next slide">
+            <i class="fa-solid fa-chevron-right"></i>
+        </button>
+
+        <div class="slider-dots" id="slider-dots">
+            {% for post in featured_posts %}
+                <button type="button" class="slider-dot{% if forloop.first %} active{% endif %}" data-index="{{ forloop.counter0 }}" aria-label="Slide {{ forloop.counter }}"></button>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+{% endif %}
+
+
+<!-- LATEST NEWSLETTERS + TRENDING -->
+<section class="content-grid">
+
+    <div class="latest-section">
+        <div class="section-header">
+            <h2>Latest Newsletters</h2>
+            <a href="{% url 'explore' %}" class="view-all">View all &rarr;</a>
+        </div>
+
+        <div class="latest-grid">
+            {% for post in latest_posts %}
+            <a href="{{ post.get_absolute_url }}" class="latest-card">
+                <div class="latest-card-image">
+                    {% if post.cover_image %}
+                        <img src="{{ post.cover_image.url }}" alt="{{ post.title }}">
+                    {% endif %}
+                    {% if post.category %}
+                        <span class="latest-card-tag">{{ post.category.name }}</span>
+                    {% endif %}
+                    {% if user.is_authenticated %}
+                        <form method="POST" action="{% url 'toggle_save' post.id %}" class="bookmark-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button type="submit" class="latest-card-bookmark{% if post.id in saved_post_ids %} saved{% endif %}" aria-label="Bookmark">
+                                <i class="fa-{% if post.id in saved_post_ids %}solid{% else %}regular{% endif %} fa-bookmark"></i>
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+                <div class="latest-card-body">
+                    <h3>{{ post.title }}</h3>
+                    <p>{{ post.excerpt }}</p>
+                    <div class="latest-card-author">
+                        <span class="author-avatar small">{{ post.author.first_name|first|default:post.author.username|first|upper }}</span>
+                        <span>{{ post.author.get_full_name|default:post.author.username }}</span>
+                        <span class="dot">&middot;</span>
+                        <span>{{ post.created_at|date:"M j, Y" }}</span>
+                        <span class="dot">&middot;</span>
+                        <span>{{ post.reading_time }} min read</span>
+                    </div>
+                    <div class="latest-card-stats">
+                        <span><i class="fa-regular fa-heart"></i> {{ post.likes_count }}</span>
+                        <span><i class="fa-regular fa-comment"></i> {{ post.comments_count }}</span>
+                        <span class="stat-right"><i class="fa-regular fa-eye"></i> {{ post.views_count }}</span>
+                    </div>
+                </div>
+            </a>
+            {% empty %}
+            <p class="empty-state">No newsletters published yet. Check back soon!</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <aside class="trending-section">
+        <h2>Trending This Week</h2>
+        <div class="trending-list">
+            {% for post in trending_posts %}
+            <a href="{{ post.get_absolute_url }}" class="trending-item">
+                <span class="trending-rank{% if forloop.first %} rank-first{% endif %}">{{ forloop.counter }}</span>
+                <div class="trending-thumb">
+                    {% if post.cover_image %}
+                        <img src="{{ post.cover_image.url }}" alt="{{ post.title }}">
+                    {% endif %}
+                </div>
+                <div class="trending-body">
+                    <h4>{{ post.title }}</h4>
+                    <p>{{ post.author.get_full_name|default:post.author.username }}</p>
+                    <div class="trending-stats">
+                        <span>{{ post.views_count }}kv</span>
+                        <span><i class="fa-solid fa-heart"></i> {{ post.likes_count }}</span>
+                        <span><i class="fa-solid fa-comment"></i> {{ post.comments_count }}</span>
+                    </div>
+                </div>
+            </a>
+            {% empty %}
+            <p class="empty-state">No trending posts yet.</p>
+            {% endfor %}
+        </div>
+    </aside>
+
+</section>
+
+
+<!-- BROWSE CATEGORIES -->
+<section class="categories-section">
+    <h2>Browse Categories</h2>
+    <div class="categories-grid">
+        {% for category in categories %}
+        <a href="#" class="category-card">
+            <span class="category-icon"><i class="{{ category.icon }}"></i></span>
+            <div>
+                <h4>{{ category.name }}</h4>
+                <p>{{ category.published_count }} post{{ category.published_count|pluralize }}</p>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+
+<!-- CTA (guests only) -->
+{% if not user.is_authenticated %}
+<section class="cta-banner">
+    <h2>Ready to share your story?</h2>
+    <p>Join thousands of community writers. It takes less than two minutes to get started.</p>
+    <a href="{% url 'signup' %}" class="btn-cta">Create Your Free Account</a>
+</section>
+{% endif %}
+
+{% endblock main %}

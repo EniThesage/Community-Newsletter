@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Saved | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+<link rel="stylesheet" href="{% static 'css/interactions.css' %}">
+{% endblock style %}
+
+
+{% block main %}
+
+<div class="dashboard-layout">
+
+    <aside class="dashboard-sidebar" id="dashboard-sidebar">
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="sidebar-link"><i class="fa-solid fa-chart-column"></i> Dashboard</a>
+            <a href="{% url 'my_posts' %}" class="sidebar-link"><i class="fa-solid fa-file-lines"></i> My Posts</a>
+            <a href="{% url 'create_post' %}" class="sidebar-link"><i class="fa-solid fa-pen"></i> Create Post</a>
+            <a href="{% url 'profile' username=user.username %}" class="sidebar-link"><i class="fa-solid fa-user"></i> My Profile</a>
+            <a href="{% url 'saved' %}" class="sidebar-link active"><i class="fa-solid fa-bookmark"></i> Saved</a>
+            <a href="{% url 'notifications' %}" class="sidebar-link"><i class="fa-solid fa-bell"></i> Notifications</a>
+            {% if user.is_staff %}
+            <a href="{% url 'admin_panel' %}" class="sidebar-link"><i class="fa-solid fa-shield-halved"></i> Admin</a>
+            {% endif %}
+            <a href="{% url 'settings' %}" class="sidebar-link"><i class="fa-solid fa-gear"></i> Settings</a>
+        </nav>
+        <form method="POST" action="{% url 'logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-link sidebar-logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button>
+        </form>
+    </aside>
+
+    <button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label="Toggle dashboard menu">
+        <i class="fa-solid fa-bars"></i> Menu
+    </button>
+
+    <div class="dashboard-content">
+
+        <h1 class="page-title">Saved Newsletters</h1>
+        <p class="page-subtitle">{{ saved_items.count }} newsletter{{ saved_items.count|pluralize }} saved</p>
+
+        <div class="saved-grid">
+            {% for item in saved_items %}
+            <div class="saved-card">
+                <a href="{{ item.post.get_absolute_url }}" class="saved-card-link">
+                    <div class="saved-card-image">
+                        {% if item.post.cover_image %}
+                            <img src="{{ item.post.cover_image.url }}" alt="{{ item.post.title }}">
+                        {% endif %}
+                        {% if item.post.category %}
+                            <span class="saved-card-tag">{{ item.post.category.name }}</span>
+                        {% endif %}
+                    </div>
+                </a>
+                <form method="POST" action="{% url 'toggle_save' item.post.id %}" class="unsave-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'saved' %}">
+                    <button type="submit" class="saved-card-bookmark" aria-label="Remove from saved">
+                        <i class="fa-solid fa-bookmark"></i>
+                    </button>
+                </form>
+                <div class="saved-card-body">
+                    <a href="{{ item.post.get_absolute_url }}"><h3>{{ item.post.title }}</h3></a>
+                    <p>{{ item.post.excerpt }}</p>
+                    <div class="saved-card-author">
+                        <span class="author-avatar small">{{ item.post.author.first_name|first|default:item.post.author.username|first|upper }}</span>
+                        <span>{{ item.post.author.get_full_name|default:item.post.author.username }}</span>
+                        <span class="dot">&middot;</span>
+                        <span>{{ item.post.created_at|date:"M j, Y" }}</span>
+                        <span class="dot">&middot;</span>
+                        <span>{{ item.post.reading_time }} min read</span>
+                    </div>
+                    <div class="saved-card-stats">
+                        <span><i class="fa-solid fa-heart"></i> {{ item.post.likes_count }}</span>
+                        <span><i class="fa-regular fa-comment"></i> {{ item.post.comments_count }}</span>
+                        <span class="stat-right"><i class="fa-regular fa-eye"></i> {{ item.post.views_count }}</span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="empty-state">You haven't saved any newsletters yet.</p>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
+
+{% endblock main %}

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notifications | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+<link rel="stylesheet" href="{% static 'css/interactions.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<div class="dashboard-layout">
+
+    <aside class="dashboard-sidebar" id="dashboard-sidebar">
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="sidebar-link"><i class="fa-solid fa-chart-column"></i> Dashboard</a>
+            <a href="{% url 'my_posts' %}" class="sidebar-link"><i class="fa-solid fa-file-lines"></i> My Posts</a>
+            <a href="{% url 'create_post' %}" class="sidebar-link"><i class="fa-solid fa-pen"></i> Create Post</a>
+            <a href="{% url 'profile' username=user.username %}" class="sidebar-link"><i class="fa-solid fa-user"></i> My Profile</a>
+            <a href="{% url 'saved' %}" class="sidebar-link"><i class="fa-solid fa-bookmark"></i> Saved</a>
+            <a href="{% url 'notifications' %}" class="sidebar-link active"><i class="fa-solid fa-bell"></i> Notifications</a>
+            {% if user.is_staff %}
+            <a href="{% url 'admin_panel' %}" class="sidebar-link"><i class="fa-solid fa-shield-halved"></i> Admin</a>
+            {% endif %}
+            <a href="{% url 'settings' %}" class="sidebar-link"><i class="fa-solid fa-gear"></i> Settings</a>
+        </nav>
+        <form method="POST" action="{% url 'logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-link sidebar-logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button>
+        </form>
+    </aside>
+
+    <button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label="Toggle dashboard menu">
+        <i class="fa-solid fa-bars"></i> Menu
+    </button>
+
+    <div class="dashboard-content">
+
+        <div class="notif-header">
+            <div>
+                <h1 class="page-title">Notifications</h1>
+                <p class="page-subtitle">{{ unread_count }} unread</p>
+            </div>
+            {% if unread_count %}
+            <form method="POST" action="{% url 'mark_all_read' %}">
+                {% csrf_token %}
+                <button type="submit" class="mark-read-btn">Mark all as read</button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="notif-list">
+            {% for notif in notifications %}
+            <div class="notif-item{% if not notif.is_read %} unread{% endif %}">
+                <div class="notif-avatar-wrap">
+                    {% if notif.actor and notif.actor.profile.avatar %}
+                        <img src="{{ notif.actor.profile.avatar.url }}" alt="{{ notif.actor.username }}" class="notif-avatar">
+                    {% else %}
+                        <span class="notif-avatar notif-avatar-placeholder">
+                            {{ notif.actor.first_name|first|default:notif.actor.username|first|upper|default:"?" }}
+                        </span>
+                    {% endif %}
+                    <span class="notif-icon-badge notif-icon-{{ notif.verb }}">
+                        {% if notif.verb == 'like' %}<i class="fa-solid fa-heart"></i>
+                        {% elif notif.verb == 'comment' %}<i class="fa-solid fa-comment"></i>
+                        {% elif notif.verb == 'featured' %}<i class="fa-solid fa-star"></i>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="notif-body">
+                    <p>{{ notif.message }}</p>
+                    <span class="notif-time">{{ notif.created_at|timesince }} ago</span>
+                </div>
+                {% if not notif.is_read %}<span class="notif-dot"></span>{% endif %}
+            </div>
+            {% empty %}
+            <p class="empty-state">No notifications yet.</p>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
+
+{% endblock main %}

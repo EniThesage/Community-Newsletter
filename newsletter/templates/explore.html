@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Explore | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<section class="explore-header">
+    <h1>Explore Newsletters</h1>
+    <p>Discover stories from across the community.</p>
+</section>
+
+<section class="explore-controls">
+
+    <form method="get" class="search-form">
+        <div class="search-bar">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" name="q" value="{{ query }}" placeholder="Search newsletters, authors, topics...">
+        </div>
+        {% if active_category != 'all' %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+        {% if active_sort != 'latest' %}<input type="hidden" name="sort" value="{{ active_sort }}">{% endif %}
+    </form>
+
+    <div class="filter-row">
+        <div class="category-pills">
+            <a href="?{% if query %}q={{ query }}&{% endif %}category=all{% if active_sort != 'latest' %}&sort={{ active_sort }}{% endif %}"
+               class="pill{% if active_category == 'all' %} active{% endif %}">All</a>
+            {% for category in categories %}
+            <a href="?{% if query %}q={{ query }}&{% endif %}category={{ category.slug }}{% if active_sort != 'latest' %}&sort={{ active_sort }}{% endif %}"
+               class="pill{% if active_category == category.slug %} active{% endif %}">{{ category.name }}</a>
+            {% endfor %}
+        </div>
+
+        <div class="sort-control">
+            <label for="sort-select">Sort by:</label>
+            <select id="sort-select" onchange="window.location.href=this.value">
+                {% for value, label in sort_options %}
+                <option value="?{% if query %}q={{ query }}&{% endif %}{% if active_category != 'all' %}category={{ active_category }}&{% endif %}sort={{ value }}"
+                    {% if active_sort == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <p class="results-count">{{ total_count }} newsletter{{ total_count|pluralize }} found</p>
+
+</section>
+
+<section class="explore-grid">
+    {% for post in page_obj %}
+    <a href="{{ post.get_absolute_url }}" class="explore-card">
+        <div class="explore-card-image">
+            {% if post.cover_image %}
+                <img src="{{ post.cover_image.url }}" alt="{{ post.title }}">
+            {% endif %}
+            {% if post.category %}
+                <span class="explore-card-tag">{{ post.category.name }}</span>
+            {% endif %}
+            {% if user.is_authenticated %}
+            <form method="POST" action="{% url 'toggle_save' post.id %}" class="bookmark-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="latest-card-bookmark{% if post.id in saved_post_ids %} saved{% endif %}" aria-label="Bookmark">
+                    <i class="fa-{% if post.id in saved_post_ids %}solid{% else %}regular{% endif %} fa-bookmark"></i>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="explore-card-body">
+            <h3>{{ post.title }}</h3>
+            <p>{{ post.excerpt }}</p>
+            <div class="explore-card-author">
+                <span class="author-avatar small">{{ post.author.first_name|first|default:post.author.username|first|upper }}</span>
+                <div>
+                    <p class="author-name">{{ post.author.get_full_name|default:post.author.username }}</p>
+                    <p class="author-meta">{{ post.created_at|date:"M j, Y" }} &middot; {{ post.reading_time }} min read</p>
+                </div>
+            </div>
+            <div class="explore-card-stats">
+                <span><i class="fa-regular fa-heart"></i> {{ post.likes_count }}</span>
+                <span><i class="fa-regular fa-comment"></i> {{ post.comments_count }}</span>
+                <span class="stat-right"><i class="fa-regular fa-eye"></i> {{ post.views_count }}</span>
+            </div>
+        </div>
+    </a>
+    {% empty %}
+    <p class="empty-state">No newsletters match your search.</p>
+    {% endfor %}
+</section>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+    <a href="?{% if query %}q={{ query }}&{% endif %}{% if active_category != 'all' %}category={{ active_category }}&{% endif %}{% if active_sort != 'latest' %}sort={{ active_sort }}&{% endif %}page={{ page_obj.previous_page_number }}" class="page-btn">&larr; Previous</a>
+    {% else %}
+    <span class="page-btn disabled">&larr; Previous</span>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+        <a href="?{% if query %}q={{ query }}&{% endif %}{% if active_category != 'all' %}category={{ active_category }}&{% endif %}{% if active_sort != 'latest' %}sort={{ active_sort }}&{% endif %}page={{ num }}"
+           class="page-number{% if num == page_obj.number %} active{% endif %}">{{ num }}</a>
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+    <a href="?{% if query %}q={{ query }}&{% endif %}{% if active_category != 'all' %}category={{ active_category }}&{% endif %}{% if active_sort != 'latest' %}sort={{ active_sort }}&{% endif %}page={{ page_obj.next_page_number }}" class="page-btn">Next &rarr;</a>
+    {% else %}
+    <span class="page-btn disabled">Next &rarr;</span>
+    {% endif %}
+</nav>
+{% endif %}
+
+{% endblock main %}

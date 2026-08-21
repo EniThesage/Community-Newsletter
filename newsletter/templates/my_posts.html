@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Posts | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<div class="dashboard-layout">
+
+    <aside class="dashboard-sidebar" id="dashboard-sidebar">
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="sidebar-link">
+                <i class="fa-solid fa-chart-column"></i> Dashboard
+            </a>
+            <a href="{% url 'my_posts' %}" class="sidebar-link active">
+                <i class="fa-solid fa-file-lines"></i> My Posts
+            </a>
+            <a href="{% url 'create_post' %}" class="sidebar-link">
+                <i class="fa-solid fa-pen"></i> Create Post
+            </a>
+            <a href="{% url 'profile' username=user.username %}" class="sidebar-link">
+                <i class="fa-solid fa-user"></i> My Profile
+            </a>
+            <a href="{% url 'saved' %}" class="sidebar-link">
+                <i class="fa-solid fa-bookmark"></i> Saved
+            </a>
+            <a href="{% url 'notifications' %}" class="sidebar-link">
+                <i class="fa-solid fa-bell"></i> Notifications
+            </a>
+            {% if user.is_staff %}
+            <a href="{% url 'admin_panel' %}" class="sidebar-link">
+                <i class="fa-solid fa-shield-halved"></i> Admin
+            </a>
+            {% endif %}
+            <a href="{% url 'settings' %}" class="sidebar-link">
+                <i class="fa-solid fa-gear"></i> Settings
+            </a>
+        </nav>
+
+        <form method="POST" action="{% url 'logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-link sidebar-logout">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+            </button>
+        </form>
+    </aside>
+
+    <button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label="Toggle dashboard menu">
+        <i class="fa-solid fa-bars"></i> Menu
+    </button>
+
+    <div class="dashboard-content">
+
+        <div class="my-posts-header">
+            <h1>My Posts</h1>
+            <a href="{% url 'create_post' %}" class="btn-primary"><i class="fa-solid fa-plus"></i> New Newsletter</a>
+        </div>
+
+        <div class="status-tabs">
+            <a href="?status=all" class="status-tab{% if active_status == 'all' %} active{% endif %}">All</a>
+            <a href="?status=published" class="status-tab{% if active_status == 'published' %} active{% endif %}">Published</a>
+            <a href="?status=drafts" class="status-tab{% if active_status == 'drafts' %} active{% endif %}">Drafts</a>
+        </div>
+
+        <div class="my-posts-list">
+            {% for post in posts %}
+            <div class="my-post-card">
+
+                <div class="my-post-thumb">
+                    {% if post.cover_image %}
+                        <img src="{{ post.cover_image.url }}" alt="{{ post.title }}">
+                    {% endif %}
+                </div>
+
+                <div class="my-post-body">
+                    <h3>{{ post.title }}</h3>
+                    {% if post.category %}
+                        <span class="my-post-tag">{{ post.category.name }}</span>
+                    {% endif %}
+                    <div class="my-post-meta">
+                        <span>{{ post.views_count }} views</span>
+                        <span>{{ post.like_total }} likes</span>
+                        <span>{{ post.comment_total }} comments</span>
+                        <span>{{ post.created_at|date:"M j, Y" }}</span>
+                    </div>
+                </div>
+
+                <div class="my-post-actions">
+                    <span class="status-badge status-{{ post.status }}">{{ post.get_status_display }}</span>
+                    <div class="my-post-buttons">
+                        {% if post.status == 'published' %}
+                        <a href="{{ post.get_absolute_url }}" class="btn-pill btn-view">View</a>
+                        {% endif %}
+                        <a href="{% url 'edit_post' post.id %}" class="btn-pill btn-edit">Edit</a>
+                        <form method="POST" action="{% url 'delete_post' post.id %}" id="delete-form-{{ post.id }}">
+                            {% csrf_token %}
+                        </form>
+                        <button type="button" class="btn-pill btn-delete" data-modal-trigger
+                            data-form-id="delete-form-{{ post.id }}"
+                            data-modal-title="Delete this newsletter?"
+                            data-modal-message='Are you sure you want to delete "{{ post.title }}"?'>
+                            Delete
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+            {% empty %}
+            <div class="empty-posts-state">
+                <p>You haven't {% if active_status == 'published' %}published{% elif active_status == 'drafts' %}drafted{% else %}created{% endif %} any posts yet.</p>
+                <a href="{% url 'create_post' %}" class="btn-primary"><i class="fa-solid fa-plus"></i> Create your first newsletter</a>
+            </div>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
+
+{% endblock main %}

@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Panel | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+<link rel="stylesheet" href="{% static 'css/interactions.css' %}">
+{% endblock style %}
+{% block main %}
+
+<div class="dashboard-layout">
+
+    <aside class="dashboard-sidebar" id="dashboard-sidebar">
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="sidebar-link"><i class="fa-solid fa-chart-column"></i> Dashboard</a>
+            <a href="{% url 'my_posts' %}" class="sidebar-link"><i class="fa-solid fa-file-lines"></i> My Posts</a>
+            <a href="{% url 'create_post' %}" class="sidebar-link"><i class="fa-solid fa-pen"></i> Create Post</a>
+            <a href="{% url 'profile' username=user.username %}" class="sidebar-link"><i class="fa-solid fa-user"></i> My Profile</a>
+            <a href="{% url 'saved' %}" class="sidebar-link"><i class="fa-solid fa-bookmark"></i> Saved</a>
+            <a href="{% url 'notifications' %}" class="sidebar-link"><i class="fa-solid fa-bell"></i> Notifications</a>
+            <a href="{% url 'admin_panel' %}" class="sidebar-link active"><i class="fa-solid fa-shield-halved"></i> Admin</a>
+            <a href="{% url 'settings' %}" class="sidebar-link"><i class="fa-solid fa-gear"></i> Settings</a>
+        </nav>
+        <form method="POST" action="{% url 'logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-link sidebar-logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button>
+        </form>
+    </aside>
+
+    <button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label="Toggle dashboard menu">
+        <i class="fa-solid fa-bars"></i> Menu
+    </button>
+
+    <div class="dashboard-content">
+
+        <div class="admin-title-row">
+            <span class="admin-badge">ADMIN</span>
+            <h1 class="page-title">Admin Panel</h1>
+        </div>
+
+        <div class="admin-tabs">
+            <a href="?tab=overview" class="admin-tab{% if active_tab == 'overview' %} active{% endif %}">Overview</a>
+            <a href="?tab=users" class="admin-tab{% if active_tab == 'users' %} active{% endif %}">Users</a>
+            <a href="?tab=posts" class="admin-tab{% if active_tab == 'posts' %} active{% endif %}">Posts</a>
+            <a href="?tab=comments" class="admin-tab{% if active_tab == 'comments' %} active{% endif %}">Comments</a>
+        </div>
+
+        {% if active_tab == 'overview' %}
+
+        <div class="admin-stats-grid">
+            <div class="stat-card"><span class="stat-icon icon-total"><i class="fa-solid fa-users"></i></span><p class="stat-number">{{ total_users }}</p><p class="stat-label">Total Users</p></div>
+            <div class="stat-card"><span class="stat-icon icon-views"><i class="fa-solid fa-newspaper"></i></span><p class="stat-number">{{ total_posts }}</p><p class="stat-label">Total Newsletters</p></div>
+            <div class="stat-card"><span class="stat-icon icon-published"><i class="fa-solid fa-check"></i></span><p class="stat-number">{{ published_count }}</p><p class="stat-label">Published</p></div>
+            <div class="stat-card"><span class="stat-icon icon-draft"><i class="fa-solid fa-file"></i></span><p class="stat-number">{{ draft_count }}</p><p class="stat-label">Drafts</p></div>
+            <div class="stat-card"><span class="stat-icon icon-comments"><i class="fa-solid fa-comment"></i></span><p class="stat-number">{{ total_comments }}</p><p class="stat-label">Comments</p></div>
+            <div class="stat-card"><span class="stat-icon icon-likes"><i class="fa-solid fa-heart"></i></span><p class="stat-number">{{ total_likes }}</p><p class="stat-label">Total Likes</p></div>
+        </div>
+
+        {% elif active_tab == 'users' %}
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+                <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Posts</th><th>Joined</th><th>Staff</th></tr></thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td data-label="Username">{{ u.username }}</td>
+                        <td data-label="Name">{{ u.get_full_name|default:"—" }}</td>
+                        <td data-label="Email">{{ u.email }}</td>
+                        <td data-label="Posts">{{ u.post_count }}</td>
+                        <td data-label="Joined">{{ u.date_joined|date:"M j, Y" }}</td>
+                        <td data-label="Staff">{% if u.is_staff %}<i class="fa-solid fa-check" style="color:#18754f;"></i>{% else %}—{% endif %}</td>
+                    </tr>
+                    {% empty %}<tr><td colspan="6" class="empty-row">No users found.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% elif active_tab == 'posts' %}
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+                <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for post in posts %}
+                    <tr>
+                        <td data-label="Title" class="post-title-cell">{{ post.title }}</td>
+                        <td data-label="Author">{{ post.author.username }}</td>
+                        <td data-label="Category">{{ post.category.name|default:"—" }}</td>
+                        <td data-label="Status"><span class="status-badge status-{{ post.status }}">{{ post.get_status_display }}</span></td>
+                        <td data-label="Date">{{ post.created_at|date:"M j, Y" }}</td>
+                    </tr>
+                    {% empty %}<tr><td colspan="5" class="empty-row">No posts found.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% elif active_tab == 'comments' %}
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+                <thead><tr><th>Author</th><th>Post</th><th>Comment</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for comment in comments %}
+                    <tr>
+                        <td data-label="Author">{{ comment.author.username }}</td>
+                        <td data-label="Post" class="post-title-cell">{{ comment.post.title }}</td>
+                        <td data-label="Comment">{{ comment.content|truncatechars:60 }}</td>
+                        <td data-label="Date">{{ comment.created_at|date:"M j, Y" }}</td>
+                    </tr>
+                    {% empty %}<tr><td colspan="4" class="empty-row">No comments found.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock main %}

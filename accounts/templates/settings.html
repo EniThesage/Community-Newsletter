@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Settings | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+<link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<div class="dashboard-layout">
+
+    <aside class="dashboard-sidebar" id="dashboard-sidebar">
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="sidebar-link"><i class="fa-solid fa-chart-column"></i> Dashboard</a>
+            <a href="{% url 'my_posts' %}" class="sidebar-link"><i class="fa-solid fa-file-lines"></i> My Posts</a>
+            <a href="{% url 'create_post' %}" class="sidebar-link"><i class="fa-solid fa-pen"></i> Create Post</a>
+            <a href="{% url 'profile' username=user.username %}" class="sidebar-link"><i class="fa-solid fa-user"></i> My Profile</a>
+            <a href="{% url 'saved' %}" class="sidebar-link"><i class="fa-solid fa-bookmark"></i> Saved</a>
+            <a href="{% url 'notifications' %}" class="sidebar-link"><i class="fa-solid fa-bell"></i> Notifications</a>
+            {% if user.is_staff %}
+            <a href="{% url 'admin_panel' %}" class="sidebar-link"><i class="fa-solid fa-shield-halved"></i> Admin</a>
+            {% endif %}
+            <a href="{% url 'settings' %}" class="sidebar-link active"><i class="fa-solid fa-gear"></i> Settings</a>
+        </nav>
+        <form method="POST" action="{% url 'logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-link sidebar-logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button>
+        </form>
+    </aside>
+
+    <button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label="Toggle dashboard menu">
+        <i class="fa-solid fa-bars"></i> Menu
+    </button>
+
+    <div class="dashboard-content">
+
+        <h1 class="page-title">Settings</h1>
+
+        <div class="settings-layout">
+
+            <nav class="settings-tabs">
+                <a href="?tab=account" class="settings-tab{% if active_tab == 'account' %} active{% endif %}">Account</a>
+                <a href="?tab=security" class="settings-tab{% if active_tab == 'security' %} active{% endif %}">Security</a>
+                <a href="?tab=appearance" class="settings-tab{% if active_tab == 'appearance' %} active{% endif %}">Appearance</a>
+                <a href="?tab=notifications" class="settings-tab{% if active_tab == 'notifications' %} active{% endif %}">Notifications</a>
+                <a href="?tab=danger" class="settings-tab settings-tab-danger{% if active_tab == 'danger' %} active{% endif %}">Danger Zone</a>
+            </nav>
+
+            <div class="settings-panel">
+
+                {% if active_tab == 'account' %}
+                <h2>Account Information</h2>
+
+                <form method="POST" enctype="multipart/form-data" class="settings-form" novalidate>
+                    {% csrf_token %}
+
+                    <div class="form-group">
+                        <label>Username</label>
+                         <input type="text" value="{{ user.username }}" disabled>
+                    </div>
+
+                    <div class="form-group">
+                         <label>Email</label>
+                        <input type="text" value="{{ user.email }}" disabled>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="{{ account_form.first_name.id_for_label }}">First name</label>
+                            {{ account_form.first_name }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ account_form.last_name.id_for_label }}">Last name</label>
+                            {{ account_form.last_name }}
+                        </div>
+                    </div>
+                
+                    <div class="form-group">
+                        <label for="{{ account_form.bio.id_for_label }}">Bio</label>
+                        {{ account_form.bio }}
+                    </div>
+
+                     <div class="form-group">
+                        <label for="{{ account_form.avatar.id_for_label }}">Profile Photo</label>
+                        {{ account_form.avatar }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ account_form.cover_image.id_for_label }}">Cover Photo</label>
+                        {{ account_form.cover_image }}
+                    </div>
+
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </form>
+
+                {% elif active_tab == 'security' %}
+                <h2>Password & Security</h2>
+                <form method="POST" class="settings-form">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label for="{{ password_form.old_password.id_for_label }}">Current password</label>
+                        {{ password_form.old_password }}
+                        {% if password_form.old_password.errors %}<p class="field-error">{{ password_form.old_password.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ password_form.new_password1.id_for_label }}">New password</label>
+                        {{ password_form.new_password1 }}
+                        {% if password_form.new_password1.errors %}<p class="field-error">{{ password_form.new_password1.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ password_form.new_password2.id_for_label }}">Confirm new password</label>
+                        {{ password_form.new_password2 }}
+                        {% if password_form.new_password2.errors %}<p class="field-error">{{ password_form.new_password2.errors.0 }}</p>{% endif %}
+                    </div>
+                    <button type="submit" class="btn-primary">Change Password</button>
+                </form>
+
+                {% elif active_tab == 'appearance' %}
+                <h2>Appearance</h2>
+                <p class="settings-note">Choose how Community Newsletter looks to you.</p>
+                <form method="POST" class="theme-options" id="theme-form">
+                    {% csrf_token %}
+                    <label class="theme-card{% if current_theme == 'light' %} active{% endif %}">
+                        <input type="radio" name="theme" value="light" {% if current_theme == 'light' %}checked{% endif %}>
+                        <i class="fa-solid fa-sun"></i>
+                        <span>Light</span>
+                        {% if current_theme == 'light' %}<small>Active</small>{% endif %}
+                    </label>
+                    <label class="theme-card{% if current_theme == 'dark' %} active{% endif %}">
+                        <input type="radio" name="theme" value="dark" {% if current_theme == 'dark' %}checked{% endif %}>
+                        <i class="fa-solid fa-moon"></i>
+                        <span>Dark</span>
+                        {% if current_theme == 'dark' %}<small>Active</small>{% endif %}
+                    </label>
+                    <label class="theme-card{% if current_theme == 'system' %} active{% endif %}">
+                        <input type="radio" name="theme" value="system" {% if current_theme == 'system' %}checked{% endif %}>
+                        <i class="fa-solid fa-desktop"></i>
+                        <span>System</span>
+                        {% if current_theme == 'system' %}<small>Active</small>{% endif %}
+                    </label>
+                </form>
+
+                {% elif active_tab == 'notifications' %}
+                <h2>Notification Preferences</h2>
+                <p class="settings-note">Choose what you'd like to be notified about.</p>
+                <form method="POST" class="notif-prefs-form">
+                    {% csrf_token %}
+                    <div class="notif-pref-row">
+                        <div><strong>Comments on my posts</strong><p>Get notified when someone comments on your newsletters</p></div>
+                        <label class="toggle-switch">{{ notif_form.comments_on_posts }}<span class="toggle-slider"></span></label>
+                    </div>
+                    <div class="notif-pref-row">
+                        <div><strong>Replies to my comments</strong><p>Get notified when someone replies to you</p></div>
+                        <label class="toggle-switch">{{ notif_form.replies_to_comments }}<span class="toggle-slider"></span></label>
+                    </div>
+                    <div class="notif-pref-row">
+                        <div><strong>Likes on my posts</strong><p>Get notified when someone likes your newsletter</p></div>
+                        <label class="toggle-switch">{{ notif_form.likes_on_posts }}<span class="toggle-slider"></span></label>
+                    </div>
+                    <div class="notif-pref-row">
+                        <div><strong>Newsletter updates</strong><p>Stay informed about platform announcements</p></div>
+                        <label class="toggle-switch">{{ notif_form.newsletter_updates }}<span class="toggle-slider"></span></label>
+                    </div>
+                    <button type="submit" class="btn-primary">Save Preferences</button>
+                </form>
+
+                {% elif active_tab == 'danger' %}
+                <h2 class="danger-heading">Danger Zone</h2>
+                <p class="settings-note">These actions are permanent and cannot be undone.</p>
+                <div class="danger-box">
+                    <strong>Delete Account</strong>
+                    <p>Once you delete your account, all your newsletters, comments, and data will be permanently removed.</p>
+                    <form method="POST" action="{% url 'delete_account' %}" id="delete-account-form">
+                        {% csrf_token %}
+                    </form>
+
+                    <button type="button" class="btn-danger" data-modal-trigger
+                        data-form-id="delete-account-form"
+                        data-modal-title="Delete your account?"
+                        data-modal-message="This will permanently delete your account, all your newsletters, comments, and data. This cannot be undone.">Delete Account
+                    </button>
+                </div>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock main %}

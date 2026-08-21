@@ -1,0 +1,62 @@
+{% load static %}
+
+{% block style %}
+ <link rel="stylesheet" href="{% static 'css/footer.css' %}">
+{% endblock style %}
+
+<footer class="site-footer">
+    <div class="footer-top">
+
+        <div class="footer-brand">
+            <a href="/" class="brand">
+                <span class="brand-icon">CN</span>
+                <span class="footer-brand-name">Community Newsletter</span>
+            </a>
+            <p class="footer-tagline">
+                A platform for communities to share stories, ideas, and news that matter to them.
+            </p>
+        </div>
+
+        <div class="footer-links">
+            <h4>Discover</h4>
+            <ul>
+                <li><a href="{% url 'home' %}">Home</a></li>
+                <li><a href="{% url 'explore' %}">Explore</a></li>
+            </ul>
+        </div>
+
+        <div class="footer-links">
+            <h4>Publish</h4>
+            <ul>
+                <li><a href="{% url 'create_post' %}">Create Newsletter</a></li>
+                <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                <li><a href="{% url 'my_posts' %}">My Posts</a></li>
+            </ul>
+        </div>
+
+        <div class="footer-links">
+            <h4>Account</h4>
+
+            {% if user.is_authenticated %}
+            <ul>
+                <li><a href="{% url 'settings' %}">Settings</a></li>
+            </ul>
+
+            {% else %}
+            <ul>
+                <li><a href="{% url 'signup' %}">Sign up</a></li>
+                <li><a href="{% url 'login' %}">Log in</a></li>
+            </ul>
+            
+            {% endif %}
+        </div>
+
+    </div>
+
+    <hr class="footer-divider">
+
+    <div class="footer-bottom">
+        <p>&copy; {% now "Y" %} Community Newsletter. All rights reserved.</p>
+        <p>Made with care for communities everywhere.</p>
+    </div>
+</footer>

@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="dashboard-sidebar" id="dashboard-sidebar">
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="sidebar-link active">
+                <i class="fa-solid fa-chart-column"></i> Dashboard
+            </a>
+            <a href="{% url 'my_posts' %}" class="sidebar-link">
+                <i class="fa-solid fa-file-lines"></i> My Posts
+            </a>
+            <a href="{% url 'create_post' %}" class="sidebar-link">
+                <i class="fa-solid fa-pen"></i> Create Post
+            </a>
+            <a href="{% url 'profile' username=user.username %}" class="sidebar-link">
+                <i class="fa-solid fa-user"></i> My Profile
+            </a>
+            <a href="{% url 'saved' %}" class="sidebar-link">
+                <i class="fa-solid fa-bookmark"></i> Saved
+            </a>
+            <a href="{% url 'notifications' %}" class="sidebar-link">
+                <i class="fa-solid fa-bell"></i> Notifications
+            </a>
+            {% if user.is_staff %}
+            <a href="{% url 'admin_panel' %}" class="sidebar-link">
+                <i class="fa-solid fa-shield-halved"></i> Admin
+            </a>
+            {% endif %}
+            <a href="{% url 'settings' %}" class="sidebar-link">
+                <i class="fa-solid fa-gear"></i> Settings
+            </a>
+        </nav>
+
+        <form method="POST" action="{% url 'logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-link sidebar-logout">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+            </button>
+        </form>
+    </aside>
+
+    <!-- MOBILE SIDEBAR TOGGLE -->
+    <button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label="Toggle dashboard menu">
+        <i class="fa-solid fa-bars"></i> Menu
+    </button>
+
+    <!-- MAIN CONTENT -->
+    <div class="dashboard-content">
+
+        <div class="dashboard-header">
+            <h1>
+                {% if is_new_user %}
+                    Welcome, {{ user.first_name|default:user.username|capfirst }}
+                {% else %}
+                    Welcome back, {{ user.first_name|default:user.username|capfirst }}
+                {% endif %}
+                <span class="wave">👋</span>
+            </h1>
+            <p>Here's how your newsletters are performing.</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-icon icon-total"><i class="fa-solid fa-file-lines"></i></span>
+                <p class="stat-number">{{ total_posts }}</p>
+                <p class="stat-label">Total Posts</p>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon icon-published"><i class="fa-solid fa-check"></i></span>
+                <p class="stat-number">{{ published_count }}</p>
+                <p class="stat-label">Published</p>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon icon-draft"><i class="fa-solid fa-file"></i></span>
+                <p class="stat-number">{{ draft_count }}</p>
+                <p class="stat-label">Drafts</p>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon icon-views"><i class="fa-solid fa-eye"></i></span>
+                <p class="stat-number">{{ total_views }}</p>
+                <p class="stat-label">Total Views</p>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon icon-likes"><i class="fa-solid fa-heart"></i></span>
+                <p class="stat-number">{{ total_likes }}</p>
+                <p class="stat-label">Total Likes</p>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon icon-comments"><i class="fa-solid fa-comment"></i></span>
+                <p class="stat-number">{{ total_comments }}</p>
+                <p class="stat-label">Comments</p>
+            </div>
+        </div>
+
+        <div class="dashboard-actions">
+            <a href="{% url 'create_post' %}" class="btn-primary"><i class="fa-solid fa-plus"></i> New Newsletter</a>
+            <a href="{% url 'my_posts' %}" class="btn-secondary">View All Posts</a>
+            <a href="{% url 'settings' %}?tab=account" class="btn-secondary">Edit Profile</a>
+        </div>
+
+        <div class="recent-posts-section">
+            <div class="section-header">
+                <h2>Recent Posts</h2>
+                <a href="{% url 'my_posts' %}" class="view-all">See all</a>
+            </div>
+
+            <div class="posts-table-wrapper">
+                <table class="posts-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Views</th>
+                            <th>Likes</th>
+                            <th>Comments</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for post in recent_posts %}
+                        <tr>
+                            <td class="post-title-cell" data-label="Title">{{ post.title }}</td>
+                            <td data-label="Category">{{ post.category.name|default:"—" }}</td>
+                            <td data-label="Status">
+                                <span class="status-badge status-{{ post.status }}">{{ post.get_status_display }}</span>
+                            </td>
+                            <td data-label="Views">{{ post.views_count }}</td>
+                            <td data-label="Likes">{{ post.like_total }}</td>
+                            <td data-label="Comments">{{ post.comment_total }}</td>
+                            <td data-label="Date">{{ post.created_at|date:"M j" }}</td>
+                            <td data-label="Actions" class="actions-cell">
+                                <a href="{{ post.get_absolute_url }}" class="action-link action-view">View</a>
+                                <a href="{% url 'edit_post' post.id %}" class="action-link action-edit">Edit</a>
+                                <a href="{% url 'delete_post' post.id %}" class="action-link action-delete">Delete</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="empty-row">You haven't created any posts yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock main %}

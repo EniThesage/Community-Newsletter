@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Sign Up | Community Newsletter{% endblock title %}
+
+{% block style %}
+    <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+{% endblock style %}
+
+{% block main %}
+    <section class="auth-page">
+
+    <div class="auth-brand">
+        <span class="auth-brand-icon">CN</span>
+        <span class="auth-brand-text">Community Newsletter</span>
+    </div>
+
+    <div class="auth-card">
+
+        <div class="auth-tabs">
+            <a href="{% url 'login' %}" class="auth-tab">Log In</a>
+            <a href="{% url 'signup' %}" class="auth-tab active">Sign Up</a>
+        </div>
+
+        <h1 class="auth-title">Create your account</h1>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="{{ form.first_name.id_for_label }}">First name</label>
+                    {{ form.first_name }}
+                    {% if form.first_name.errors %}
+                        <p class="field-error">{{ form.first_name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.last_name.id_for_label }}">Last name</label>
+                    {{ form.last_name }}
+                    {% if form.last_name.errors %}
+                        <p class="field-error">{{ form.last_name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.username.id_for_label }}">Username</label>
+                {{ form.username }}
+                {% if form.username.errors %}
+                    <p class="field-error">{{ form.username.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.email.id_for_label }}">Email address</label>
+                {{ form.email }}
+                {% if form.email.errors %}
+                    <p class="field-error">{{ form.email.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.password1.id_for_label }}">Password</label>
+                {{ form.password1 }}
+                {% if form.password1.errors %}
+                    <p class="field-error">{{ form.password1.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+                {{ form.password2 }}
+                {% if form.password2.errors %}
+                    <p class="field-error">{{ form.password2.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn-primary">Create Account</button>
+        </form>
+
+        <p class="auth-switch">
+            Already have an account? <a href="{% url 'login' %}">Log in</a>
+        </p>
+
+    </div>
+</section>
+
+{% endblock main %}

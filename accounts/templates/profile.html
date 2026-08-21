@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.get_full_name|default:profile_user.username }} | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<div class="profile-cover">
+    {% if profile_user.profile.cover_image %}
+        <img src="{{ profile_user.profile.cover_image.url }}" alt="Cover photo">
+    {% endif %}
+</div>
+
+<div class="profile-header">
+
+    <div class="profile-avatar-wrap">
+        {% if profile_user.profile.avatar %}
+            <img src="{{ profile_user.profile.avatar.url }}" alt="{{ profile_user.username }}" class="profile-avatar-img">
+        {% else %}
+            <span class="profile-avatar-placeholder">
+                {{ profile_user.first_name|first|default:profile_user.username|first|upper }}
+            </span>
+        {% endif %}
+    </div>
+
+    {% if is_own_profile %}
+    <a href="{% url 'settings' %}?tab=account" class="btn-secondary edit-profile-btn">Edit Profile</a>
+    {% endif %}
+
+    <div class="profile-info">
+        <h1>{{ profile_user.get_full_name|default:profile_user.username|title }}</h1>
+        <p class="profile-meta">@{{ profile_user.username }} &middot; Joined {{ profile_user.date_joined|date:"F Y" }}</p>
+
+        {% if profile_user.profile.bio %}
+        <p class="profile-bio">{{ profile_user.profile.bio }}</p>
+        {% endif %}
+
+        <div class="profile-stats">
+            <span><strong>{{ posts_count }}</strong> post{{ posts_count|pluralize }}</span>
+            <span><strong>{{ likes_received }}</strong> likes received</span>
+        </div>
+    </div>
+
+</div>
+
+<div class="profile-posts-section">
+    <h2>Published Newsletters</h2>
+
+    <div class="profile-posts-grid">
+        {% for post in posts %}
+        <a href="{{ post.get_absolute_url }}" class="profile-post-card">
+            <div class="profile-post-image">
+                {% if post.cover_image %}
+                    <img src="{{ post.cover_image.url }}" alt="{{ post.title }}">
+                {% endif %}
+                {% if post.category %}
+                    <span class="profile-post-tag">{{ post.category.name }}</span>
+                {% endif %}
+                {% if user.is_authenticated %}
+                    <form method="POST" action="{% url 'toggle_save' post.id %}" class="bookmark-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="profile-post-bookmark{% if post.id in saved_post_ids %} saved{% endif %}" aria-label="Bookmark">
+                            <i class="fa-{% if post.id in saved_post_ids %}solid{% else %}regular{% endif %} fa-bookmark"></i>
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </a>
+        {% empty %}
+            {% if is_own_profile %}
+                <p class="empty-state">You haven't published any newsletters yet.</p>
+            {% else %}
+                <p class="empty-state">{{ profile_user.first_name|default:profile_user.username }} hasn't published any newsletters yet.</p>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock main %}

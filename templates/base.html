@@ -1,0 +1,71 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>{% block title %} {% endblock %}</title>
+	 <script>
+        (function () {
+            const savedTheme = "{{ user.profile.theme|default:'light' }}";
+            let applied = savedTheme;
+            if (savedTheme === 'system') {
+                applied = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', applied);
+        })();
+    </script>
+
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+
+	{% block style %} {% endblock style %}
+
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+	<link rel="stylesheet" href="{% static 'css/darktheme.css' %}">
+
+	<link rel="apple-touch-icon" sizes="180x180" href="{% static 'apple-touch-icon.png' %}">
+	<link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon-32x32.png' %}">
+	<link rel="icon" type="image/png" sizes="16x16" href="{% static 'favicon-16x16.png' %}">
+	<link rel="manifest" href="{% static 'site.webmanifest' %}">
+</head>
+<body>
+	{% include 'header.html' %} 
+
+	{% if messages %}
+	<div class="messages-container">
+    	{% for message in messages %}
+    	<div class="toast-message toast-{{ message.tags }}">{{ message }}</div>
+    	{% endfor %}
+	</div>
+	{% endif %}
+
+	<main>
+		{% block main %}
+	
+		{% endblock main %}	
+	</main>
+	
+	
+	{% include 'footer.html' %} 
+
+	<div class="confirm-modal-overlay" id="confirm-modal-overlay">
+    	<div class="confirm-modal">
+        	<div class="confirm-modal-icon">
+            	<i class="fa-solid fa-triangle-exclamation"></i>
+        	</div>
+        	<h3 id="confirm-modal-title">Are you sure?</h3>
+        	<p id="confirm-modal-message">This action cannot be undone.</p>
+        	<div class="confirm-modal-actions">
+            	<button type="button" class="btn-secondary" id="confirm-modal-cancel">Cancel</button>
+            	<button type="button" class="btn-danger" id="confirm-modal-confirm">Delete</button>
+        	</div>
+    	</div>
+	</div>
+
+	<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

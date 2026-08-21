@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Page Not Found | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/error.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+    <div>
+        <div class="error-code">500</div>
+        <h1>Something went wrong on our end</h1>
+        <p>We're sorry — an unexpected error occurred. Our team has been notified. Please try again shortly.</p>
+        <a href="/" class="btn-primary">Back to Home</a>
+    </div>
+
+{% endblock main %}

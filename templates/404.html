@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Page Not Found | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/error.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<section class="error-page">
+    <div class="error-code">404</div>
+    <h1>Page not found</h1>
+    <p>The page you're looking for doesn't exist, or may have been moved.</p>
+    <div class="error-actions">
+        <a href="{% url 'home' %}" class="btn-primary">Back to Home</a>
+        <a href="{% url 'explore' %}" class="btn-secondary">Explore Newsletters</a>
+    </div>
+</section>
+
+{% endblock main %}

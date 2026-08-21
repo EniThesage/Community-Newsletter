@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ post.title }} | Community Newsletter{% endblock title %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/newsletter.css' %}">
+{% endblock style %}
+
+{% block main %}
+
+<article class="post-detail">
+
+    <a href="{% url 'explore' %}" class="back-link"><i class="fa-solid fa-chevron-left"></i> Back to Explore</a>
+
+    {% if post.category %}
+    <span class="post-detail-tag">{{ post.category.name }}</span>
+    {% endif %}
+
+    <h1 class="post-detail-title">{{ post.title }}</h1>
+
+    <div class="post-detail-meta">
+        <div class="post-detail-author">
+            {% if post.author.profile.avatar %}
+                <img src="{{ post.author.profile.avatar.url }}" alt="{{ post.author.username }}" class="post-author-avatar">
+            {% else %}
+                <span class="post-author-avatar post-author-placeholder">
+                    {{ post.author.first_name|first|default:post.author.username|first|upper }}
+                </span>
+            {% endif %}
+            <div>
+                <a href="{% url 'profile' username=post.author.username %}" class="post-author-name">{{ post.author.get_full_name|default:post.author.username }}</a>
+                <p class="post-author-handle">@{{ post.author.username }}</p>
+            </div>
+        </div>
+
+        <div class="post-detail-stats">
+            <span>{{ post.created_at|date:"M j, Y" }}</span>
+            <span class="dot">&middot;</span>
+            <span>{{ post.reading_time }} min read</span>
+            <span class="dot">&middot;</span>
+            <span><i class="fa-regular fa-eye"></i> {{ post.views_count }}</span>
+        </div>
+    </div>
+
+    {% if post.cover_image %}
+    <div class="post-detail-cover">
+        <img src="{{ post.cover_image.url }}" alt="{{ post.title }}">
+    </div>
+    {% endif %}
+
+    <div class="post-detail-content">
+        {{ post.content|safe }}
+    </div>
+
+    <div class="post-detail-actions">
+        {% if user.is_authenticated %}
+        <form method="POST" action="{% url 'toggle_like' post.id %}" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="action-btn{% if user_liked_post %} active{% endif %}">
+                <i class="fa-{% if user_liked_post %}solid{% else %}regular{% endif %} fa-heart"></i> {{ post.likes_count }}
+            </button>
+        </form>
+
+        <form method="POST" action="{% url 'toggle_save' post.id %}" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="action-btn{% if user_saved_post %} active{% endif %}">
+                <i class="fa-{% if user_saved_post %}solid{% else %}regular{% endif %} fa-bookmark"></i> Save
+            </button>
+        </form>
+        {% else %}
+        <span class="action-btn"><i class="fa-regular fa-heart"></i> {{ post.likes_count }}</span>
+        <span class="action-btn"><i class="fa-regular fa-bookmark"></i> Save</span>
+        {% endif %}
+
+        <button type="button" class="action-btn" id="share-btn" data-url="{{ request.build_absolute_uri }}">
+            <i class="fa-solid fa-share-nodes"></i> Share
+        </button>
+
+        <div class="post-detail-actions-right">
+            <span>{{ comments|length }} comment{{ comments|length|pluralize }}</span>
+            <span class="dot">&middot;</span>
+            <span>{{ post.views_count }} views</span>
+        </div>
+    </div>
+
+    <div class="comments-section">
+        <h2>Comments ({{ post.comments_count }})</h2>
+
+        {% if user.is_authenticated %}
+        <form method="POST" action="{% url 'add_comment' post.id %}" class="comment-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <textarea name="content" rows="3" placeholder="Share your thoughts..." required></textarea>
+            <button type="submit" class="btn-primary">Post Comment</button>
+        </form>
+        {% else %}
+        <p class="comment-login-note"><a href="{% url 'login' %}">Log in</a> to join the conversation.</p>
+        {% endif %}
+
+        <div class="comment-list">
+            {% for comment in comments %}
+            <div class="comment-item">
+                {% if comment.author.profile.avatar %}
+                    <img src="{{ comment.author.profile.avatar.url }}" alt="{{ comment.author.username }}" class="comment-avatar">
+                {% else %}
+                    <span class="comment-avatar comment-avatar-placeholder">
+                        {{ comment.author.first_name|first|default:comment.author.username|first|upper }}
+                    </span>
+                {% endif %}
+
+                <div class="comment-body">
+                    <div class="comment-bubble">
+                        <div class="comment-head">
+                            <strong>{{ comment.author.get_full_name|default:comment.author.username }}</strong>
+                            <span class="comment-time">{{ comment.created_at|date:"M j \a\t g:i A" }}</span>
+                        </div>
+                        <p>{{ comment.content }}</p>
+                    </div>
+
+                    <div class="comment-actions">
+                        {% if user.is_authenticated %}
+                        <form method="POST" action="{% url 'toggle_comment_like' comment.id %}" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button type="submit" class="comment-like-btn{% if comment.id in liked_comment_ids %} active{% endif %}">
+                                <i class="fa-{% if comment.id in liked_comment_ids %}solid{% else %}regular{% endif %} fa-heart"></i> {{ comment.likes_count }} Like{{ comment.likes_count|pluralize }}
+                            </button>
+                        </form>
+                        <button type="button" class="reply-toggle-btn" data-comment-id="{{ comment.id }}">Reply</button>
+
+                        {% if comment.author == user %}
+                        <form method="POST" action="{% url 'delete_comment' comment.id %}" id="delete-comment-form-{{ comment.id }}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                        </form>
+                        <button type="button" class="comment-delete-btn" data-modal-trigger
+                                data-form-id="delete-comment-form-{{ comment.id }}"
+                                data-modal-title="Delete this comment?"
+                                data-modal-message="This cannot be undone.">Delete</button>
+                        {% endif %}
+
+                        {% else %}
+                        <span class="comment-like-btn"><i class="fa-regular fa-heart"></i> {{ comment.likes_count }} Like{{ comment.likes_count|pluralize }}</span>
+                        {% endif %}
+                    </div>
+
+                    {% if user.is_authenticated %}
+                    <form method="POST" action="{% url 'add_comment' post.id %}" class="reply-form" id="reply-form-{{ comment.id }}" style="display:none;">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                        <textarea name="content" rows="2" placeholder="Write a reply..." required></textarea>
+                        <button type="submit" class="btn-primary btn-small">Reply</button>
+                    </form>
+                    {% endif %}
+
+                    {% if comment.replies.all %}
+                    <div class="reply-list">
+                        {% for reply in comment.replies.all %}
+                        <div class="comment-item reply-item">
+                            {% if reply.author.profile.avatar %}
+                                <img src="{{ reply.author.profile.avatar.url }}" alt="{{ reply.author.username }}" class="comment-avatar">
+                            {% else %}
+                                <span class="comment-avatar comment-avatar-placeholder">
+                                    {{ reply.author.first_name|first|default:reply.author.username|first|upper }}
+                                </span>
+                            {% endif %}
+                            <div class="comment-body">
+                                <div class="comment-bubble">
+                                    <div class="comment-head">
+                                        <strong>{{ reply.author.get_full_name|default:reply.author.username }}</strong>
+                                        <span class="comment-time">{{ reply.created_at|date:"M j \a\t g:i A" }}</span>
+                                    </div>
+                                    <p>{{ reply.content }}</p>
+                                </div>
+                                <div class="comment-actions">
+                                    {% if user.is_authenticated %}
+                                    <form method="POST" action="{% url 'toggle_comment_like' reply.id %}" class="inline-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.path }}">
+                                        <button type="submit" class="comment-like-btn{% if reply.id in liked_comment_ids %} active{% endif %}">
+                                            <i class="fa-{% if reply.id in liked_comment_ids %}solid{% else %}regular{% endif %} fa-heart"></i> {{ reply.likes_count }} Like{{ reply.likes_count|pluralize }}
+                                        </button>
+                                    </form>
+
+                                    {% if reply.author == user %}
+                                    <form method="POST" action="{% url 'delete_comment' reply.id %}" id="delete-comment-form-{{ reply.id }}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.path }}">
+                                    </form>
+                                    <button type="button" class="comment-delete-btn" data-modal-trigger
+                                            data-form-id="delete-comment-form-{{ reply.id }}"
+                                            data-modal-title="Delete this reply?"
+                                            data-modal-message="This cannot be undone.">Delete</button>
+                                    {% endif %}
+
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+            {% empty %}
+            <p class="empty-state">No comments yet. Be the first to share your thoughts.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+</article>
+
+{% endblock main %}
