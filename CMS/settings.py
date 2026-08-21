@@ -30,6 +30,8 @@ DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = ['*']
 
+# settings.py
+WHITENOISE_MANIFEST_STRICT = False
 
 # Application definition
 
