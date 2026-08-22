@@ -30,7 +30,7 @@ def loginPage(request):
         if form.is_valid():
             user = form.get_user()
             login(request, user)
-            return redirect('home')
+            return render(request, 'dashboard.html')
     else:
         form = EmailLoginForm()
 
