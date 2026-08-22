@@ -68,8 +68,8 @@ Make sure you have the following installed:
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/EniThesage/community-newsletter-cms.git
-cd community-newsletter-cms
+git clone https://github.com/EniThesage/community-newsletter.git
+cd community-newsletter
 ```
 
 ### 2. Create a virtual environment
@@ -168,6 +168,10 @@ Before deploying, make sure that:
 - Sensitive credentials are not committed to the repository.
 
 ---
+
+## Project link
+https://community-newsletter.onrender.com/
+
 
 ## Static Files
 
